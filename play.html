@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DPT Pay</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@300;400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0A0F1E;
+  --card:#111827;
+  --card2:#161D2E;
+  --green:#00E5A0;
+  --green-d:#00B880;
+  --green-g:linear-gradient(135deg,#00E5A0,#00C896);
+  --amber:#F59E0B;
+  --red:#FF4D6A;
+  --white:#fff;
+  --g1:rgba(255,255,255,.06);
+  --g2:rgba(255,255,255,.1);
+  --g3:rgba(255,255,255,.18);
+  --g4:rgba(255,255,255,.35);
+  --g6:rgba(255,255,255,.6);
+  --border:rgba(255,255,255,.08);
+}
+html,body{font-family:'Noto Sans Khmer',sans-serif;background:var(--bg);height:100%;overflow:hidden;color:#fff;}
+#app{width:100%;max-width:430px;height:100dvh;margin:0 auto;position:relative;overflow:hidden;background:var(--bg);}
+
+/* BG GLOW */
+.bg-glow{position:fixed;pointer-events:none;z-index:0;}
+.bg-glow.a{width:300px;height:300px;background:radial-gradient(circle,rgba(0,229,160,.12) 0%,transparent 70%);top:-80px;right:-60px;border-radius:50%;}
+.bg-glow.b{width:250px;height:250px;background:radial-gradient(circle,rgba(0,200,150,.08) 0%,transparent 70%);bottom:80px;left:-60px;border-radius:50%;}
+
+.sc{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .32s,transform .32s;transform:translateY(16px);overflow-y:auto;overflow-x:hidden;z-index:1;}
+.sc.on{opacity:1;pointer-events:all;transform:translateY(0);}
+
+/* TOAST */
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-4px);background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.25);padding:10px 20px;border-radius:50px;font-size:13px;font-weight:600;z-index:9999;white-space:nowrap;opacity:0;transition:all .25s;pointer-events:none;backdrop-filter:blur(16px);}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.err{background:rgba(255,77,106,.12);color:var(--red);border-color:rgba(255,77,106,.2);}
+
+/* ── SPLASH ── */
+#splash{background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.sp-ring{width:100px;height:100px;border-radius:50%;border:2px solid rgba(0,229,160,.2);display:flex;align-items:center;justify-content:center;position:relative;animation:spin-ring 3s linear infinite;}
+@keyframes spin-ring{to{transform:rotate(360deg);}}
+.sp-ring::before{content:'';position:absolute;width:100%;height:100%;border-radius:50%;border:2px solid transparent;border-top-color:var(--green);animation:none;}
+.sp-inner{width:76px;height:76px;background:var(--green-g);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#0A0F1E;font-family:'Space Mono',monospace;animation:none;}
+.sp-n{font-size:22px;font-weight:800;color:#fff;letter-spacing:2px;}
+.sp-s{font-size:11px;color:var(--green);letter-spacing:3px;text-transform:uppercase;opacity:.7;}
+.sp-dots{display:flex;gap:8px;margin-top:36px;}
+.sp-dot{width:6px;height:6px;border-radius:50%;background:var(--green);opacity:.2;animation:dotpulse 1.4s ease infinite;}
+.sp-dot:nth-child(2){animation-delay:.2s;}
+.sp-dot:nth-child(3){animation-delay:.4s;}
+@keyframes dotpulse{0%,80%,100%{opacity:.2;transform:scale(1)}40%{opacity:1;transform:scale(1.3)}}
+
+/* ── PIN SCREEN ── */
+#pinscreen{background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px 30px;}
+.pin-brand{display:flex;align-items:center;gap:10px;margin-bottom:36px;}
+.pin-logo{width:44px;height:44px;background:var(--green-g);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#0A0F1E;font-family:'Space Mono',monospace;}
+.pin-brand-n{font-size:18px;font-weight:800;color:#fff;letter-spacing:1px;}
+.pin-brand-s{font-size:10px;color:var(--green);letter-spacing:2px;}
+.pin-title{font-size:20px;font-weight:700;color:#fff;margin-bottom:6px;text-align:center;}
+.pin-sub{font-size:13px;color:var(--g4);text-align:center;margin-bottom:28px;}
+.pin-dots{display:flex;gap:14px;margin-bottom:32px;}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.2);transition:all .18s;}
+.dot.f{background:var(--green);border-color:var(--green);box-shadow:0 0 10px rgba(0,229,160,.5);}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:270px;}
+.pk{height:64px;background:var(--g1);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;transition:all .13s;user-select:none;}
+.pk .n{font-size:22px;font-weight:600;font-family:'Space Mono',monospace;line-height:1;}
+.pk .a{font-size:8px;opacity:.3;letter-spacing:.5px;margin-top:1px;}
+.pk:active{background:rgba(0,229,160,.15);border-color:rgba(0,229,160,.3);transform:scale(.93);}
+.pk.emp{background:none;border:none;cursor:default;}.pk.emp:active{transform:none;}
+.pin-e{font-size:13px;color:var(--red);text-align:center;margin-top:10px;min-height:18px;}
+@keyframes shk{0%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}100%{transform:translateX(0)}}
+.shake{animation:shk .3s ease;}
+
+/* ── MAIN APP ── */
+#main{background:var(--bg);padding-bottom:20px;}
+
+/* HEADER */
+.mhdr{padding:48px 20px 20px;display:flex;justify-content:space-between;align-items:center;}
+.mhdr-l{display:flex;align-items:center;gap:11px;}
+.mhdr-logo{width:36px;height:36px;background:var(--green-g);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#0A0F1E;font-family:'Space Mono',monospace;}
+.mhdr-brand{font-size:16px;font-weight:800;color:#fff;letter-spacing:.5px;}
+.mhdr-sub{font-size:10px;color:var(--green);font-weight:500;}
+.mhdr-r{display:flex;align-items:center;gap:6px;background:var(--g1);border:1px solid var(--border);border-radius:50px;padding:6px 14px;cursor:pointer;}
+.mhdr-r span{font-size:12px;color:var(--g4);}
+
+/* BALANCE STRIP */
+.bal-strip{margin:0 16px 20px;background:linear-gradient(135deg,rgba(0,229,160,.1) 0%,rgba(0,200,150,.05) 100%);border:1px solid rgba(0,229,160,.15);border-radius:18px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;}
+.bal-l{display:flex;flex-direction:column;gap:3px;}
+.bal-lbl{font-size:10px;color:var(--green);letter-spacing:2px;text-transform:uppercase;font-weight:600;}
+.bal-val{font-size:28px;font-weight:800;color:#fff;font-family:'Space Mono',monospace;letter-spacing:-1px;}
+.bal-cur{font-size:14px;font-weight:400;color:var(--g4);margin-right:2px;}
+.bal-r{width:48px;height:48px;background:rgba(0,229,160,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;}
+
+/* SECTION TITLE */
+.sec-t{font-size:13px;font-weight:700;color:var(--g4);letter-spacing:1px;text-transform:uppercase;margin:0 20px 12px;}
+
+/* RECIPIENT FORM */
+.form-wrap{margin:0 16px 18px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:6px;}
+.fl{font-size:10px;font-weight:700;color:var(--g4);letter-spacing:.8px;text-transform:uppercase;}
+.fi-wrap{position:relative;}
+.fi-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;z-index:2;}
+.fi{width:100%;background:var(--g1);border:1.5px solid var(--border);border-radius:12px;padding:12px 13px 12px 40px;font-size:14px;color:#fff;font-family:inherit;outline:none;transition:all .2s;}
+.fi::placeholder{color:rgba(255,255,255,.2);}
+.fi:focus{border-color:var(--green);background:rgba(0,229,160,.06);box-shadow:0 0 0 3px rgba(0,229,160,.1);}
+.fi.ne{padding-left:13px;}
+
+/* LOOKUP RESULT */
+.lookup-result{background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.2);border-radius:12px;padding:12px 14px;display:none;align-items:center;gap:12px;}
+.lookup-result.show{display:flex;}
+.lr-av{width:38px;height:38px;background:var(--green-g);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#0A0F1E;flex-shrink:0;overflow:hidden;}
+.lr-av img{width:100%;height:100%;object-fit:cover;}
+.lr-info{flex:1;}
+.lr-name{font-size:14px;font-weight:700;color:#fff;}
+.lr-phone{font-size:11px;color:var(--green);margin-top:2px;}
+.lr-err{background:rgba(255,77,106,.08);border:1px solid rgba(255,77,106,.18);border-radius:12px;padding:11px 14px;display:none;font-size:13px;color:var(--red);}
+.lr-err.show{display:block;}
+
+/* AMOUNT GRID */
+.amt-grid{margin:0 16px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.amt-btn{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:all .18s;}
+.amt-btn:active{transform:scale(.95);}
+.amt-btn.sel{background:rgba(0,229,160,.1);border-color:rgba(0,229,160,.4);}
+.amt-big{font-size:18px;font-weight:800;color:#fff;font-family:'Space Mono',monospace;}
+.amt-btn.sel .amt-big{color:var(--green);}
+.amt-sub{font-size:9px;color:var(--g4);letter-spacing:.5px;}
+
+/* CUSTOM AMOUNT */
+.custom-amt-wrap{margin:0 16px 20px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;}
+.custom-amt-lbl{font-size:10px;color:var(--g4);letter-spacing:1px;text-transform:uppercase;font-weight:600;margin-bottom:10px;}
+.custom-inp-row{display:flex;align-items:center;gap:8px;}
+.custom-cur{font-size:22px;font-weight:800;color:var(--g4);font-family:'Space Mono',monospace;}
+.custom-inp{flex:1;background:none;border:none;font-size:28px;font-weight:800;color:#fff;font-family:'Space Mono',monospace;outline:none;width:100%;}
+.custom-inp::placeholder{color:rgba(255,255,255,.12);}
+
+/* SEND BTN */
+.send-btn-wrap{padding:0 16px 16px;}
+.send-btn{width:100%;padding:18px;background:var(--green-g);border:none;border-radius:16px;font-size:16px;font-weight:800;color:#0A0F1E;cursor:pointer;font-family:inherit;transition:all .18s;box-shadow:0 8px 32px rgba(0,229,160,.3);display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:.5px;}
+.send-btn:active{transform:scale(.97);}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+/* SUCCESS SCREEN */
+#success{background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;}
+.suc-ring{width:110px;height:110px;border-radius:50%;background:rgba(0,229,160,.1);border:2px solid rgba(0,229,160,.25);display:flex;align-items:center;justify-content:center;margin-bottom:22px;position:relative;animation:suc-pop .5s cubic-bezier(.34,1.56,.64,1) forwards;}
+@keyframes suc-pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.suc-ico{font-size:48px;}
+.suc-title{font-size:24px;font-weight:800;color:#fff;margin-bottom:8px;text-align:center;}
+.suc-sub{font-size:14px;color:var(--g4);text-align:center;margin-bottom:32px;line-height:1.7;}
+
+/* RECEIPT CARD */
+.rec-card{width:100%;background:var(--card);border:1px solid var(--border);border-radius:22px;padding:22px;margin-bottom:24px;}
+.rec-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);}
+.rec-row:last-child{border-bottom:none;}
+.rec-lbl{font-size:12px;color:var(--g4);}
+.rec-val{font-size:13px;font-weight:700;color:#fff;text-align:right;max-width:55%;}
+.rec-val.green{color:var(--green);}
+.rec-val.mono{font-family:'Space Mono',monospace;font-size:11px;}
+.rec-dashes{text-align:center;font-size:11px;color:var(--border);letter-spacing:4px;margin:8px 0;}
+.rec-brand{text-align:center;font-size:12px;color:var(--g4);margin-top:4px;}
+.rec-brand span{color:var(--green);font-weight:700;}
+
+.btn-again{width:100%;padding:16px;background:rgba(0,229,160,.1);border:1.5px solid rgba(0,229,160,.25);border-radius:14px;font-size:15px;font-weight:700;color:var(--green);cursor:pointer;font-family:inherit;transition:all .18s;margin-bottom:10px;}
+.btn-again:active{transform:scale(.97);}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="bg-glow a"></div>
+<div class="bg-glow b"></div>
+<div id="toast"></div>
+
+<!-- SPLASH -->
+<div class="sc on" id="splash">
+  <div class="sp-ring">
+    <div class="sp-inner">PAY</div>
+  </div>
+  <div class="sp-n">DPT PAY</div>
+  <div class="sp-s">Instant Transfer</div>
+  <div class="sp-dots">
+    <div class="sp-dot"></div>
+    <div class="sp-dot"></div>
+    <div class="sp-dot"></div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div class="sc" id="pinscreen">
+  <div class="pin-brand">
+    <div class="pin-logo">PAY</div>
+    <div>
+      <div class="pin-brand-n">DPT PAY</div>
+      <div class="pin-brand-s">SECURE ACCESS</div>
+    </div>
+  </div>
+  <div class="pin-title">បញ្ចូល PIN</div>
+  <div class="pin-sub">បញ្ចូល PIN 6 ខ្ទង់ ដើម្បីចូលប្រើ</div>
+  <div class="pin-dots" id="pinDots">
+    <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+    <div class="dot" id="d4"></div><div class="dot" id="d5"></div>
+  </div>
+  <div class="pad">
+    <div class="pk" onclick="PK('1')"><div class="n">1</div></div>
+    <div class="pk" onclick="PK('2')"><div class="n">2</div><div class="a">ABC</div></div>
+    <div class="pk" onclick="PK('3')"><div class="n">3</div><div class="a">DEF</div></div>
+    <div class="pk" onclick="PK('4')"><div class="n">4</div><div class="a">GHI</div></div>
+    <div class="pk" onclick="PK('5')"><div class="n">5</div><div class="a">JKL</div></div>
+    <div class="pk" onclick="PK('6')"><div class="n">6</div><div class="a">MNO</div></div>
+    <div class="pk" onclick="PK('7')"><div class="n">7</div><div class="a">PQRS</div></div>
+    <div class="pk" onclick="PK('8')"><div class="n">8</div><div class="a">TUV</div></div>
+    <div class="pk" onclick="PK('9')"><div class="n">9</div><div class="a">WXYZ</div></div>
+    <div class="pk emp"></div>
+    <div class="pk" onclick="PK('0')"><div class="n">0</div></div>
+    <div class="pk" onclick="PD()"><div class="n" style="font-size:17px">⌫</div></div>
+  </div>
+  <div class="pin-e" id="pinErr"></div>
+</div>
+
+<!-- MAIN -->
+<div class="sc" id="main">
+  <!-- HEADER -->
+  <div class="mhdr">
+    <div class="mhdr-l">
+      <div class="mhdr-logo">PAY</div>
+      <div>
+        <div class="mhdr-brand">DPT PAY</div>
+        <div class="mhdr-sub">ផ្ទេរប្រាក់ភ្លាមៗ</div>
+      </div>
+    </div>
+    <div class="mhdr-r" onclick="confirmLogout()">
+      <span>🔒 Lock</span>
+    </div>
+  </div>
+
+  <!-- BALANCE STRIP -->
+  <div class="bal-strip">
+    <div class="bal-l">
+      <div class="bal-lbl">ចំនួនទឹកប្រាក់ DPT Pay</div>
+      <div class="bal-val"><span class="bal-cur">$</span><span id="payBal">∞</span></div>
+    </div>
+    <div class="bal-r">💳</div>
+  </div>
+
+  <!-- RECIPIENT -->
+  <div class="sec-t">ព័ត៌មានអ្នកទទួល</div>
+  <div class="form-wrap">
+    <div class="fg">
+      <div class="fl">លេខទូរសព្ទ DPT Bank</div>
+      <div class="fi-wrap">
+        <span class="fi-ico">📱</span>
+        <input class="fi" type="tel" id="toPhone" placeholder="0xx xxx xxx" oninput="lookupUser()">
+      </div>
+    </div>
+    <!-- Lookup result -->
+    <div class="lookup-result" id="lookupOk">
+      <div class="lr-av" id="lrAv">?</div>
+      <div class="lr-info">
+        <div class="lr-name" id="lrName">—</div>
+        <div class="lr-phone" id="lrPhone">—</div>
+      </div>
+      <span style="color:var(--green);font-size:18px;">✓</span>
+    </div>
+    <div class="lr-err" id="lookupErr">❌ រកមិនឃើញគណនីនេះ</div>
+
+    <div class="fg">
+      <div class="fl">គោលបំណង (ចាំបាច់)</div>
+      <div class="fi-wrap">
+        <span class="fi-ico">💬</span>
+        <input class="fi" type="text" id="toNote" placeholder="ឧ. ប្រាក់ខែ, ជំនួស, ថ្លៃផ្ទះ...">
+      </div>
+    </div>
+  </div>
+
+  <!-- AMOUNT PRESETS -->
+  <div class="sec-t">ជ្រើសរើសចំនួន</div>
+  <div class="amt-grid" id="amtGrid">
+    <div class="amt-btn" onclick="selAmt(this,5)"><div class="amt-big">$5</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,10)"><div class="amt-big">$10</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,20)"><div class="amt-big">$20</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,50)"><div class="amt-big">$50</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,100)"><div class="amt-big">$100</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,200)"><div class="amt-big">$200</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,500)"><div class="amt-big">$500</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="selAmt(this,1000)"><div class="amt-big">$1K</div><div class="amt-sub">USD</div></div>
+    <div class="amt-btn" onclick="focusCustom()"><div class="amt-big" style="font-size:14px">✏️ ផ្សេង</div><div class="amt-sub">កំណត់ខ្លួនឯង</div></div>
+  </div>
+
+  <!-- CUSTOM AMOUNT -->
+  <div class="custom-amt-wrap">
+    <div class="custom-amt-lbl">ចំនួនផ្ទាល់ខ្លួន</div>
+    <div class="custom-inp-row">
+      <div class="custom-cur">$</div>
+      <input class="custom-inp" type="number" id="customAmt" placeholder="0.00" min="0.01" step="0.01" oninput="onCustomInput()">
+    </div>
+  </div>
+
+  <!-- SEND -->
+  <div class="send-btn-wrap">
+    <button class="send-btn" id="sendBtn" onclick="doTransfer()" disabled>
+      <span>💸</span> <span id="sendBtnTxt">ផ្ទេរប្រាក់</span>
+    </button>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="sc" id="success">
+  <div class="suc-ring"><div class="suc-ico">✅</div></div>
+  <div class="suc-title">ផ្ទេរជោគជ័យ!</div>
+  <div class="suc-sub" id="sucSub">ប្រាក់ត្រូវបានផ្ទេររួចរាល់<br>ទៅកាន់គណនី DPT Bank</div>
+
+  <div class="rec-card">
+    <div class="rec-row"><div class="rec-lbl">ពី</div><div class="rec-val">DPT PAY System</div></div>
+    <div class="rec-row"><div class="rec-lbl">ទៅ</div><div class="rec-val" id="rTo">—</div></div>
+    <div class="rec-row"><div class="rec-lbl">លេខទូរសព្ទ</div><div class="rec-val mono" id="rPhone">—</div></div>
+    <div class="rec-row"><div class="rec-lbl">ចំនួន</div><div class="rec-val green" id="rAmt">$0.00</div></div>
+    <div class="rec-row"><div class="rec-lbl">គោលបំណង</div><div class="rec-val" id="rNote">—</div></div>
+    <div class="rec-row"><div class="rec-lbl">ថ្ងៃ&ម៉ោង</div><div class="rec-val mono" id="rDate" style="font-size:10px">—</div></div>
+    <div class="rec-row"><div class="rec-lbl">លេខឯកសារ</div><div class="rec-val mono" id="rRef">—</div></div>
+    <div class="rec-dashes">- - - - - - - - - - - - -</div>
+    <div class="rec-brand">ដំណើរការដោយ <span>DPT PAY</span></div>
+  </div>
+
+  <button class="btn-again" onclick="doAgain()">↩ ផ្ទេរម្ដងទៀត</button>
+</div>
+
+</div><!-- #app -->
+<script>
+// ── HELPERS ──────────────────────────────────────────
+const $ = id => document.getElementById(id);
+// Shared localStorage key with DPT Bank
+const DB = () => JSON.parse(localStorage.getItem('dpt_u')||'[]');
+const saveDB = a => localStorage.setItem('dpt_u', JSON.stringify(a));
+const initials = nm => nm.split(' ').filter(Boolean).slice(-2).map(n=>n[0]).join('').toUpperCase().slice(0,2);
+const fmtN = v => Number(v).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nowStr = () => {
+  const d=new Date();
+  return d.toLocaleDateString('km-KH',{day:'2-digit',month:'short',year:'numeric'})
+    +' '+d.toLocaleTimeString('km-KH',{hour:'2-digit',minute:'2-digit'});
+};
+const txRef = () => 'PAY'+Date.now().toString().slice(-9);
+
+const CORRECT_PIN = '010203';
+let pinStr = '', selectedAmt = 0, foundUser = null;
+
+// ── SCREEN NAV ────────────────────────────────────────
+function G(id){
+  document.querySelectorAll('.sc').forEach(s=>{s.classList.remove('on');s.style.transform='translateY(12px)';});
+  const t=$(id);
+  requestAnimationFrame(()=>{t.style.transform='';t.classList.add('on');t.scrollTop=0;});
+}
+
+// ── TOAST ─────────────────────────────────────────────
+let _tt;
+function toast(m,isErr=false,d=3000){
+  const el=$('toast');
+  el.textContent=m;
+  el.className=isErr?'show err':'show';
+  clearTimeout(_tt);_tt=setTimeout(()=>el.className='',d);
+}
+
+// ── PIN ───────────────────────────────────────────────
+function PK(d){if(pinStr.length>=6)return;pinStr+=d;updateDots();if(pinStr.length===6)setTimeout(checkPin,180);}
+function PD(){pinStr=pinStr.slice(0,-1);updateDots();}
+function updateDots(){for(let i=0;i<6;i++)$('d'+i).classList.toggle('f',i<pinStr.length);}
+function checkPin(){
+  if(pinStr===CORRECT_PIN){
+    $('pinErr').textContent='';pinStr='';updateDots();G('main');
+  } else {
+    $('pinErr').textContent='❌ PIN មិនត្រឹមត្រូវ!';
+    pinStr='';updateDots();
+    const d=$('pinDots');d.classList.add('shake');setTimeout(()=>d.classList.remove('shake'),350);
+  }
+}
+
+// ── LOOKUP USER ───────────────────────────────────────
+let _lookupTimer;
+function lookupUser(){
+  const phone=$('toPhone').value.trim();
+  $('lookupOk').classList.remove('show');
+  $('lookupErr').classList.remove('show');
+  foundUser=null;
+  updateSendBtn();
+  clearTimeout(_lookupTimer);
+  if(phone.length<6)return;
+  _lookupTimer=setTimeout(()=>{
+    const users=DB();
+    const u=users.find(x=>x.phone===phone);
+    if(u){
+      foundUser=u;
+      // Avatar
+      if(u.photo){
+        $('lrAv').innerHTML='<img src="'+u.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+      } else {
+        $('lrAv').innerHTML=initials(u.name);
+      }
+      $('lrName').textContent=u.name;
+      $('lrPhone').textContent='DPT: '+phone;
+      $('lookupOk').classList.add('show');
+    } else {
+      $('lookupErr').classList.add('show');
+    }
+    updateSendBtn();
+  },400);
+}
+
+// ── AMOUNT SELECT ─────────────────────────────────────
+function selAmt(el,amt){
+  document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedAmt=amt;
+  $('customAmt').value='';
+  updateSendBtn();
+}
+
+function focusCustom(){
+  document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('sel'));
+  $('customAmt').focus();
+  selectedAmt=0;
+  updateSendBtn();
+}
+
+function onCustomInput(){
+  document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('sel'));
+  const v=parseFloat($('customAmt').value);
+  selectedAmt=(!isNaN(v)&&v>0)?v:0;
+  updateSendBtn();
+}
+
+function updateSendBtn(){
+  const ok=foundUser&&selectedAmt>0;
+  $('sendBtn').disabled=!ok;
+  $('sendBtnTxt').textContent=ok
+    ?'ផ្ទេរ $'+fmtN(selectedAmt)+' → '+foundUser.name
+    :'ផ្ទេរប្រាក់';
+}
+
+// ── DO TRANSFER ───────────────────────────────────────
+function doTransfer(){
+  if(!foundUser||selectedAmt<=0)return;
+  const note=$('toNote').value.trim()||'ដកចូល DPT Pay';
+  const ref=txRef();
+  const date=nowStr();
+
+  // Write into DPT Bank localStorage
+  let users=DB();
+  const idx=users.findIndex(u=>u.phone===foundUser.phone);
+  if(idx<0){toast('❌ គណនីរកមិនឃើញ!',true);return;}
+
+  users[idx].balance=+((users[idx].balance||0)+selectedAmt).toFixed(2);
+  if(!users[idx].txs)users[idx].txs=[];
+  users[idx].txs.push({
+    ico:'🏧',bg:'#D1FAE5',
+    name:'DPT Pay ← '+note,
+    peer:'DPT PAY',
+    date,amt:selectedAmt,ref
+  });
+  saveDB(users);
+
+  // Show receipt
+  $('rTo').textContent=foundUser.name;
+  $('rPhone').textContent=foundUser.phone;
+  $('rAmt').textContent='+$'+fmtN(selectedAmt);
+  $('rNote').textContent=note;
+  $('rDate').textContent=date;
+  $('rRef').textContent=ref;
+  $('sucSub').textContent='ផ្ទេរ $'+fmtN(selectedAmt)+' ទៅ '+foundUser.name+' ជោគជ័យ!';
+
+  G('success');
+  toast('✅ ផ្ទេរ $'+fmtN(selectedAmt)+' ជោគជ័យ!');
+}
+
+// ── AGAIN ─────────────────────────────────────────────
+function doAgain(){
+  $('toPhone').value='';
+  $('toNote').value='';
+  $('customAmt').value='';
+  $('lookupOk').classList.remove('show');
+  $('lookupErr').classList.remove('show');
+  document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('sel'));
+  foundUser=null;selectedAmt=0;
+  updateSendBtn();
+  G('main');
+}
+
+// ── LOCK ──────────────────────────────────────────────
+function confirmLogout(){
+  pinStr='';updateDots();$('pinErr').textContent='';
+  G('pinscreen');
+  toast('🔒 Locked');
+}
+
+// ── INIT ──────────────────────────────────────────────
+setTimeout(()=>G('pinscreen'),1800);
+</script>
+</body>
+</html>
